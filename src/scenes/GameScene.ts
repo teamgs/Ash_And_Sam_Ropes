@@ -3,9 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT, COLORS } from '../constants';
 import { Player } from '../objects/Player';
 import { Rope } from '../objects/Rope';
 import { Background } from '../objects/Background';
-import { Rooftop } from '../objects/Rooftop';
-import { ObstacleManager } from '../objects/ObstacleManager';
-import { DifficultyManager } from '../systems/DifficultyManager';
+import { PlatformManager } from '../objects/PlatformManager';
 import { ScoreManager } from '../systems/ScoreManager';
 import { InputManager } from '../systems/InputManager';
 import { ScoreDisplay } from '../ui/ScoreDisplay';
@@ -19,9 +17,7 @@ export class GameScene extends Phaser.Scene {
   private sam!: Player;
   private rope!: Rope;
   private background!: Background;
-  private rooftop!: Rooftop;
-  private obstacleManager!: ObstacleManager;
-  private difficulty!: DifficultyManager;
+  private platformManager!: PlatformManager;
   private scoreManager!: ScoreManager;
   private inputManager!: InputManager;
   private scoreDisplay!: ScoreDisplay;
@@ -31,6 +27,8 @@ export class GameScene extends Phaser.Scene {
   private isGameOver = false;
   private wasGroundedAsh = false;
   private wasGroundedSam = false;
+  private furthestX = 0;
+  private pitGraphics!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super({ key: 'Game' });
@@ -39,44 +37,60 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     this.isGameOver = false;
     this.activePlayer = ActivePlayer.ASH;
+    this.furthestX = 0;
 
     // Systems
-    this.difficulty = new DifficultyManager();
     this.scoreManager = new ScoreManager();
     this.particles = new ParticleEffects(this);
 
     // Background
     this.background = new Background(this);
 
-    // Rooftop
-    this.rooftop = new Rooftop(this);
+    // Pit darkness at the bottom (scrolls with camera)
+    this.pitGraphics = this.add.graphics();
+    this.pitGraphics.setDepth(-2);
+    this.pitGraphics.setScrollFactor(0);
+    this.pitGraphics.fillStyle(COLORS.PIT, 1);
+    this.pitGraphics.fillRect(0, GAME_HEIGHT - 30, GAME_WIDTH, 30);
+    this.pitGraphics.fillStyle(COLORS.PIT, 0.6);
+    this.pitGraphics.fillRect(0, GAME_HEIGHT - 40, GAME_WIDTH, 10);
 
-    // Players
-    this.ash = new Player(this, 80, GAME_HEIGHT - 60, 'ash');
-    this.sam = new Player(this, 50, GAME_HEIGHT - 60, 'sam');
+    // Platforms
+    this.platformManager = new PlatformManager(this);
+    const startY = this.platformManager.getStartPlatformTop();
 
-    // Collisions with rooftop
-    this.physics.add.collider(this.ash, this.rooftop.getBody());
-    this.physics.add.collider(this.sam, this.rooftop.getBody());
+    // Players — start above the first platform so they land on it
+    this.ash = new Player(this, 25, startY - 20, 'ash');
+    this.sam = new Player(this, 15, startY - 20, 'sam');
+    this.ash.setDepth(10);
+    this.sam.setDepth(10);
+
+    // Collisions
+    this.physics.add.collider(this.ash, this.platformManager.getGroup());
+    this.physics.add.collider(this.sam, this.platformManager.getGroup());
 
     // Rope
     this.rope = new Rope(this, this.ash, this.sam);
-
-    // Obstacles
-    this.obstacleManager = new ObstacleManager(this, this.difficulty);
-    this.physics.add.overlap(this.ash, this.obstacleManager.getGroup(), () => this.gameOver());
-    this.physics.add.overlap(this.sam, this.obstacleManager.getGroup(), () => this.gameOver());
 
     // Active player indicator
     this.arrow = this.add.image(this.ash.x, this.ash.y - 16, 'arrow');
     this.arrow.setDepth(50);
 
-    // UI
+    // Camera follows the leading character horizontally
+    this.cameras.main.setBounds(-10, 0, Number.MAX_SAFE_INTEGER, GAME_HEIGHT);
+    this.cameras.main.setDeadzone(40, 100);
+
+    // UI (fixed to camera)
     this.scoreDisplay = new ScoreDisplay(this);
 
-    // Input
+    // Input — delay setup so the menu click doesn't trigger a jump
     this.inputManager = new InputManager(this);
-    this.inputManager.setup(() => this.handleJump());
+    this.time.delayedCall(200, () => {
+      this.inputManager.setup(
+        () => this.handleJump(),
+        () => this.handleRelease(),
+      );
+    });
 
     this.wasGroundedAsh = false;
     this.wasGroundedSam = false;
@@ -85,19 +99,13 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.isGameOver) return;
 
-    const dt = delta / 1000;
-    const scrollSpeed = this.difficulty.getScrollSpeed();
+    // Hold-jump boost — after jump, activePlayer already switched, so boost the other one
+    if (this.inputManager.holding) {
+      this.ash.holdJump(delta);
+      this.sam.holdJump(delta);
+    }
 
-    // Update systems
-    this.difficulty.update(scrollSpeed, dt);
-    this.scoreManager.update(this.difficulty.getDistance());
-
-    // Update world
-    this.background.update(scrollSpeed, dt);
-    this.rooftop.update(scrollSpeed, dt);
-    this.obstacleManager.update(scrollSpeed, dt);
-
-    // Update players
+    // Update grounded state
     this.ash.updateGrounded();
     this.sam.updateGrounded();
 
@@ -114,9 +122,26 @@ export class GameScene extends Phaser.Scene {
     // Update rope physics
     this.rope.update();
 
-    // Keep players from drifting off screen horizontally
-    this.clampPlayerX(this.ash);
-    this.clampPlayerX(this.sam);
+    // Track progress — score when either character reaches new furthest point
+    const leadX = Math.max(this.ash.x, this.sam.x);
+    if (leadX > this.furthestX + 50) {
+      this.furthestX = leadX;
+      this.scoreManager.addPoint();
+    }
+
+    // Camera follows the leading character
+    const cameraTarget = Math.max(this.ash.x, this.sam.x);
+    this.cameras.main.scrollX = Phaser.Math.Linear(
+      this.cameras.main.scrollX,
+      cameraTarget - GAME_WIDTH * 0.35,
+      0.08,
+    );
+
+    // Generate platforms ahead
+    this.platformManager.generateAhead(this.cameras.main.scrollX + GAME_WIDTH);
+
+    // Update parallax background
+    this.background.update(this.cameras.main.scrollX);
 
     // Update active indicator
     const activeP = this.activePlayer === ActivePlayer.ASH ? this.ash : this.sam;
@@ -126,8 +151,14 @@ export class GameScene extends Phaser.Scene {
     // Update score display
     this.scoreDisplay.update(this.scoreManager.getScore());
 
-    // Fall death check
-    if (this.ash.y > GAME_HEIGHT + 20 || this.sam.y > GAME_HEIGHT + 20) {
+    // Fall death — if either character falls below the screen
+    if (this.ash.y > GAME_HEIGHT + 30 || this.sam.y > GAME_HEIGHT + 30) {
+      this.gameOver();
+    }
+
+    // Left edge death — if either character is too far behind the camera
+    const camLeft = this.cameras.main.scrollX - 30;
+    if (this.ash.x < camLeft || this.sam.x < camLeft) {
       this.gameOver();
     }
   }
@@ -143,15 +174,9 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private clampPlayerX(player: Player): void {
-    if (player.x < 20) {
-      player.x = 20;
-      (player.body as Phaser.Physics.Arcade.Body).velocity.x = 0;
-    }
-    if (player.x > GAME_WIDTH - 20) {
-      player.x = GAME_WIDTH - 20;
-      (player.body as Phaser.Physics.Arcade.Body).velocity.x = 0;
-    }
+  private handleRelease(): void {
+    this.ash.releaseJump();
+    this.sam.releaseJump();
   }
 
   private gameOver(): void {
@@ -170,7 +195,7 @@ export class GameScene extends Phaser.Scene {
 
     this.scoreManager.saveIfHighScore();
 
-    this.time.delayedCall(1000, () => {
+    this.time.delayedCall(800, () => {
       this.scene.start('GameOver', {
         score: this.scoreManager.getScore(),
         highScore: this.scoreManager.getHighScore(),

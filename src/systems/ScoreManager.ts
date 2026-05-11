@@ -8,8 +8,8 @@ export class ScoreManager {
     this.highScore = this.loadHighScore();
   }
 
-  update(distance: number): void {
-    this.score = Math.floor(distance / 10);
+  addPoint(): void {
+    this.score++;
   }
 
   getScore(): number {

@@ -24,21 +24,17 @@ export function computeRopeForces(
 
   const stretch = distance - ROPE.REST_LENGTH;
 
-  // Only apply force when rope is stretched beyond rest length
   if (stretch <= 0) {
     return { forceOnA: { x: 0, y: 0 }, forceOnB: { x: 0, y: 0 } };
   }
 
-  // Spring force (Hooke's law)
   let forceMagnitude = stretch * ROPE.STIFFNESS;
 
-  // Extra snap force when exceeding max length
   if (distance > ROPE.MAX_LENGTH) {
     const overstretch = distance - ROPE.MAX_LENGTH;
     forceMagnitude += overstretch * ROPE.STIFFNESS * ROPE.SNAP_MULTIPLIER;
   }
 
-  // Damping force (relative velocity along rope axis)
   const relVx = velB.x - velA.x;
   const relVy = velB.y - velA.y;
   const relVelAlongRope = relVx * nx + relVy * ny;

@@ -12,43 +12,43 @@ export class GameOverScene extends Phaser.Scene {
   create(data: { score: number; highScore: number }): void {
     this.flashTimer = 0;
 
-    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1a1a2e, 0.85);
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x1a1a2e, 0.9);
 
-    this.add.text(GAME_WIDTH / 2, 30, 'GAME OVER', {
+    this.add.text(GAME_WIDTH / 2, 80, 'GAME OVER', {
       fontSize: '16px',
       fontFamily: 'monospace',
       color: '#ff6b6b',
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 65, `SCORE: ${data.score}`, {
+    this.add.text(GAME_WIDTH / 2, 130, `SCORE: ${data.score}`, {
       fontSize: '12px',
       fontFamily: 'monospace',
       color: '#ffffff',
     }).setOrigin(0.5);
 
     const isNewHigh = data.score >= data.highScore && data.score > 0;
-    this.add.text(GAME_WIDTH / 2, 85, `BEST: ${data.highScore}`, {
+    this.add.text(GAME_WIDTH / 2, 155, `BEST: ${data.highScore}`, {
       fontSize: '10px',
       fontFamily: 'monospace',
       color: isNewHigh ? '#ffd700' : '#888888',
     }).setOrigin(0.5);
 
     if (isNewHigh) {
-      this.add.text(GAME_WIDTH / 2, 105, 'NEW HIGH SCORE!', {
+      this.add.text(GAME_WIDTH / 2, 180, 'NEW HIGH SCORE!', {
         fontSize: '8px',
         fontFamily: 'monospace',
         color: '#ffd700',
       }).setOrigin(0.5);
     }
 
-    this.tapText = this.add.text(GAME_WIDTH / 2, 145, 'TAP TO RETRY', {
+    this.tapText = this.add.text(GAME_WIDTH / 2, 240, 'TAP TO RETRY', {
       fontSize: '8px',
       fontFamily: 'monospace',
       color: '#ffffff',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 170, 'play studio', {
+    this.add.text(GAME_WIDTH / 2, 305, 'play studio', {
       fontSize: '6px',
       fontFamily: 'monospace',
       color: '#888888',

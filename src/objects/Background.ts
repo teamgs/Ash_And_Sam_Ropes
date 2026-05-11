@@ -2,31 +2,23 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../constants';
 
 export class Background {
-  private sky: Phaser.GameObjects.Image;
+  private skyFar: Phaser.GameObjects.TileSprite;
   private cityFar: Phaser.GameObjects.TileSprite;
-  private cityNear: Phaser.GameObjects.TileSprite;
 
   constructor(scene: Phaser.Scene) {
-    this.sky = scene.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-sky');
-    this.sky.setDepth(-10);
+    this.skyFar = scene.add.tileSprite(0, 0, GAME_WIDTH * 3, GAME_HEIGHT, 'bg-sky');
+    this.skyFar.setOrigin(0, 0);
+    this.skyFar.setDepth(-10);
+    this.skyFar.setScrollFactor(0);
 
-    this.cityFar = scene.add.tileSprite(
-      GAME_WIDTH / 2, GAME_HEIGHT / 2,
-      GAME_WIDTH, GAME_HEIGHT,
-      'bg-city-far',
-    );
+    this.cityFar = scene.add.tileSprite(0, 0, GAME_WIDTH * 3, GAME_HEIGHT, 'bg-city-far');
+    this.cityFar.setOrigin(0, 0);
     this.cityFar.setDepth(-9);
-
-    this.cityNear = scene.add.tileSprite(
-      GAME_WIDTH / 2, GAME_HEIGHT / 2,
-      GAME_WIDTH, GAME_HEIGHT,
-      'bg-city-near',
-    );
-    this.cityNear.setDepth(-8);
+    this.cityFar.setScrollFactor(0);
   }
 
-  update(scrollSpeed: number, dt: number): void {
-    this.cityFar.tilePositionX += scrollSpeed * 0.2 * dt;
-    this.cityNear.tilePositionX += scrollSpeed * 0.5 * dt;
+  update(cameraX: number): void {
+    this.skyFar.tilePositionX = cameraX * 0.05;
+    this.cityFar.tilePositionX = cameraX * 0.25;
   }
 }

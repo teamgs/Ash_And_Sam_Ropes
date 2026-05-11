@@ -10,6 +10,7 @@ export class Rope {
 
   constructor(scene: Phaser.Scene, playerA: Player, playerB: Player) {
     this.graphics = scene.add.graphics();
+    this.graphics.setDepth(5);
     this.playerA = playerA;
     this.playerB = playerB;
   }
@@ -36,22 +37,21 @@ export class Rope {
     this.graphics.lineStyle(2, COLORS.ROPE, 1);
 
     const ax = this.playerA.x;
-    const ay = this.playerA.y;
+    const ay = this.playerA.y + 4;
     const bx = this.playerB.x;
-    const by = this.playerB.y;
+    const by = this.playerB.y + 4;
 
-    // Sag based on distance (more sag when closer, less when stretched)
     const dx = bx - ax;
     const dy = by - ay;
     const dist = Math.sqrt(dx * dx + dy * dy);
     const midX = (ax + bx) / 2;
     const midY = (ay + by) / 2;
-    const sag = Math.max(5, 20 - dist * 0.15);
+    const sag = Math.max(3, 15 - dist * 0.1);
 
     const curve = new Phaser.Curves.QuadraticBezier(
-      new Phaser.Math.Vector2(ax, ay + 4),
+      new Phaser.Math.Vector2(ax, ay),
       new Phaser.Math.Vector2(midX, midY + sag),
-      new Phaser.Math.Vector2(bx, by + 4),
+      new Phaser.Math.Vector2(bx, by),
     );
     const points = curve.getPoints(8);
     this.graphics.beginPath();

@@ -13,31 +13,31 @@ export class MenuScene extends Phaser.Scene {
     this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-sky');
 
     // Title
-    this.add.text(GAME_WIDTH / 2, 40, 'ASH AND SAM', {
-      fontSize: '16px',
+    this.add.text(GAME_WIDTH / 2, 70, 'ASH AND SAM', {
+      fontSize: '14px',
       fontFamily: 'monospace',
       color: '#ffffff',
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
-    this.add.text(GAME_WIDTH / 2, 58, 'ROPES', {
-      fontSize: '24px',
+    this.add.text(GAME_WIDTH / 2, 90, 'ROPES', {
+      fontSize: '22px',
       fontFamily: 'monospace',
       color: '#ffd700',
       fontStyle: 'bold',
     }).setOrigin(0.5);
 
     // Characters preview
-    this.add.image(GAME_WIDTH / 2 - 20, 100, 'ash').setScale(2);
-    this.add.image(GAME_WIDTH / 2 + 20, 100, 'sam').setScale(2);
+    this.add.image(GAME_WIDTH / 2 - 18, 140, 'ash').setScale(2);
+    this.add.image(GAME_WIDTH / 2 + 18, 140, 'sam').setScale(2);
 
     // Rope between them
     const ropeGfx = this.add.graphics();
     ropeGfx.lineStyle(2, COLORS.ROPE, 1);
     const curve = new Phaser.Curves.QuadraticBezier(
-      new Phaser.Math.Vector2(GAME_WIDTH / 2 - 14, 100),
-      new Phaser.Math.Vector2(GAME_WIDTH / 2, 115),
-      new Phaser.Math.Vector2(GAME_WIDTH / 2 + 14, 100),
+      new Phaser.Math.Vector2(GAME_WIDTH / 2 - 12, 140),
+      new Phaser.Math.Vector2(GAME_WIDTH / 2, 155),
+      new Phaser.Math.Vector2(GAME_WIDTH / 2 + 12, 140),
     );
     const points = curve.getPoints(8);
     ropeGfx.beginPath();
@@ -48,20 +48,27 @@ export class MenuScene extends Phaser.Scene {
     ropeGfx.strokePath();
 
     // Tap to start
-    this.tapText = this.add.text(GAME_WIDTH / 2, 145, 'TAP TO START', {
+    this.tapText = this.add.text(GAME_WIDTH / 2, 210, 'TAP TO START', {
       fontSize: '8px',
       fontFamily: 'monospace',
       color: '#ffffff',
     }).setOrigin(0.5);
 
+    // Instructions
+    this.add.text(GAME_WIDTH / 2, 245, 'Tap to jump between\nbuildings!', {
+      fontSize: '6px',
+      fontFamily: 'monospace',
+      color: '#aaaacc',
+      align: 'center',
+    }).setOrigin(0.5);
+
     // Studio branding
-    this.add.text(GAME_WIDTH / 2, 170, 'play studio', {
+    this.add.text(GAME_WIDTH / 2, 305, 'play studio', {
       fontSize: '6px',
       fontFamily: 'monospace',
       color: '#888888',
     }).setOrigin(0.5);
 
-    // Input
     this.input.once('pointerdown', () => this.startGame());
     this.input.keyboard?.once('keydown-SPACE', () => this.startGame());
   }
